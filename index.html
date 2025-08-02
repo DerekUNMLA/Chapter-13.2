@@ -1,0 +1,179 @@
+<!DOCTYPE html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://unpkg.com https://d3js.org https://threejs.org https://cdn.plot.ly https://stackpath.bootstrapcdn.com https://maps.googleapis.com https://cdn.tailwindcss.com https://ajax.googleapis.com https://kit.fontawesome.com https://cdn.datatables.net https://maxcdn.bootstrapcdn.com https://code.highcharts.com https://tako-static-assets-production.s3.amazonaws.com https://www.youtube.com https://fonts.googleapis.com https://fonts.gstatic.com https://pfst.cf2.poecdn.net https://puc.poecdn.net https://i.imgur.com https://wikimedia.org https://*.icons8.com https://*.giphy.com https://picsum.photos https://images.unsplash.com; frame-src 'self' https://www.youtube.com https://trytako.com; child-src 'self'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests; block-all-mixed-content;">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🔍 Fossil Detective: Which Came First?</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #f0f9ff;
+      margin: 0;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    h1 {
+      text-align: center;
+      color: #1d4ed8;
+      margin-bottom: 10px;
+    }
+
+    p.instructions {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #374151;
+    }
+
+    ol {
+      list-style: none;
+      padding: 0;
+    }
+
+    li {
+      background: #e0f2fe;
+      border: 2px dashed #38bdf8;
+      padding: 12px;
+      margin-bottom: 10px;
+      border-radius: 6px;
+      cursor: grab;
+      transition: background 0.2s ease;
+    }
+
+    li.dragging {
+      opacity: 0.5;
+    }
+
+    .buttons {
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    button {
+      padding: 10px 20px;
+      font-size: 1rem;
+      margin: 5px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .submit-btn {
+      background: #10b981;
+      color: white;
+    }
+
+    .reset-btn {
+      background: #ef4444;
+      color: white;
+    }
+
+    .feedback {
+      margin-top: 20px;
+      font-weight: bold;
+      text-align: center;
+      font-size: 1.1rem;
+    }
+
+    .correct {
+      color: #16a34a;
+    }
+
+    .incorrect {
+      color: #dc2626;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🔍 Fossil Detective: Which Came First?</h1>
+    <p class="instructions">Drag the fossil clues to arrange them from <strong>oldest (top)</strong> to <strong>most recent (bottom)</strong>. Then click <strong>Submit</strong> to check your reasoning.</p>
+
+    <ol id="fossil-list">
+      <li draggable="true" data-id="3">🦎 Fossil C: Snake with tiny vestigial hind limbs</li>
+      <li draggable="true" data-id="1">🦕 Fossil A: Reptile with fully developed legs and long tail</li>
+      <li draggable="true" data-id="4">🐍 Fossil D: Modern snake with no limbs discovered in recent sediments</li>
+      <li draggable="true" data-id="2">🐊 Fossil B: Limbless reptile with internal pelvic bones</li>
+    </ol>
+
+    <div class="buttons">
+      <button class="submit-btn" onclick="checkOrder()">✅ Submit</button>
+      <button class="reset-btn" onclick="resetList()">🔄 Reset</button>
+    </div>
+
+    <div class="feedback" id="feedback"></div>
+  </div>
+
+  <script>
+    const correctOrder = ['1', '2', '3', '4']; // Correct order of fossil IDs
+
+    const list = document.getElementById('fossil-list');
+    let draggingItem = null;
+
+    list.addEventListener('dragstart', (e) => {
+      draggingItem = e.target;
+      e.target.classList.add('dragging');
+    });
+
+    list.addEventListener('dragend', (e) => {
+      e.target.classList.remove('dragging');
+      draggingItem = null;
+    });
+
+    list.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      const afterElement = getDragAfterElement(list, e.clientY);
+      if (afterElement == null) {
+        list.appendChild(draggingItem);
+      } else {
+        list.insertBefore(draggingItem, afterElement);
+      }
+    });
+
+    function getDragAfterElement(container, y) {
+      const draggableElements = [...container.querySelectorAll('li:not(.dragging)')];
+
+      return draggableElements.reduce((closest, child) => {
+        const box = child.getBoundingClientRect();
+        const offset = y - box.top - box.height / 2;
+        if (offset < 0 && offset > closest.offset) {
+          return { offset: offset, element: child };
+        } else {
+          return closest;
+        }
+      }, { offset: Number.NEGATIVE_INFINITY }).element;
+    }
+
+    function checkOrder() {
+      const currentOrder = [...list.children].map(li => li.dataset.id);
+      const feedback = document.getElementById('feedback');
+
+      if (JSON.stringify(currentOrder) === JSON.stringify(correctOrder)) {
+        feedback.textContent = "🎉 Correct! You successfully reconstructed the sequence of snake evolution.";
+        feedback.className = "feedback correct";
+      } else {
+        feedback.textContent = "❌ Not quite. Try again by reordering the fossils based on limb loss clues.";
+        feedback.className = "feedback incorrect";
+      }
+    }
+
+    function resetList() {
+      const items = [...list.children];
+      const randomized = items.sort(() => Math.random() - 0.5);
+      list.innerHTML = '';
+      randomized.forEach(item => list.appendChild(item));
+      document.getElementById('feedback').textContent = '';
+    }
+
+    // Shuffle on page load
+    window.onload = resetList;
+  </script>
+
+
+</body></html>
